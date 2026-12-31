@@ -74,6 +74,20 @@ public class EmployeeServiceTests
     }
 
     [Fact]
+    public void Remove_FailsWhileEmployeeHasActiveReservations()
+    {
+        var reservations = new ReservationService(_database);
+        Room room = _database.Rooms[0];
+        reservations.Reserve(room, _teacher);
+
+        Assert.False(_service.Remove(_admin, "professor").Success);
+        Assert.NotNull(_database.FindEmployee("professor"));
+
+        reservations.Return(room, _admin);
+        Assert.True(_service.Remove(_admin, "professor").Success);
+    }
+
+    [Fact]
     public void Remove_FailsForUnknownUser()
     {
         OperationResult result = _service.Remove(_admin, "nao-existe");

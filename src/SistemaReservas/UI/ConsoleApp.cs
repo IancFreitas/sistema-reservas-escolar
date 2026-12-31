@@ -11,6 +11,7 @@ namespace SistemaReservas.UI;
 public sealed class ConsoleApp
 {
     private const int MaxLoginAttempts = 3;
+    private static readonly TimeSpan LockoutPause = TimeSpan.FromSeconds(30);
 
     private static readonly (EquipmentType Type, string Label)[] EquipmentTypes =
     {
@@ -34,14 +35,32 @@ public sealed class ConsoleApp
     {
         Console.WriteLine("=== Sistema de Reservas | Colégio Vencer Sempre ===");
 
-        Employee? user = Authenticate();
-        if (user is null)
+        // Os dados ficam em memória: sem trocar de usuário aqui dentro, um funcionário recém-cadastrado
+        // nunca conseguiria entrar e as reservas sumiriam ao sair.
+        bool hasData = false;
+        while (true)
         {
-            ShowError("Número máximo de tentativas atingido. Procure um administrador.");
-            return;
+            Employee? user = Authenticate();
+            if (user is not null)
+            {
+                hasData = true;
+                if (!RunSession(user))
+                {
+                    return;
+                }
+            }
+            else if (!hasData)
+            {
+                ShowError("Número máximo de tentativas atingido. Procure um administrador.");
+                return;
+            }
+            else
+            {
+                // Encerrar aqui apagaria os cadastros e as reservas feitos desde a abertura.
+                ShowError($"Número máximo de tentativas atingido. Aguarde {LockoutPause.TotalSeconds} segundos.");
+                Thread.Sleep(LockoutPause);
+            }
         }
-
-        RunSession(user);
     }
 
     private Employee? Authenticate()
@@ -63,7 +82,8 @@ public sealed class ConsoleApp
         return null;
     }
 
-    private void RunSession(Employee user)
+    /// <returns><c>true</c> para trocar de usuário, <c>false</c> para encerrar o programa.</returns>
+    private bool RunSession(Employee user)
     {
         Console.WriteLine($"\nBem-vindo(a), {user.FullName}!");
 
@@ -80,13 +100,21 @@ public sealed class ConsoleApp
             options.Add(("Gerenciar funcionários", () => ManageEmployees(user)));
         }
 
+        List<string> labels = options.Select(o => o.Label).Append("Trocar de usuário").ToList();
+
         while (true)
         {
-            int choice = ConsoleInput.ReadMenuOption("Menu principal", options.Select(o => o.Label).ToList(), "Sair");
+            int choice = ConsoleInput.ReadMenuOption("Menu principal", labels, "Sair");
             if (choice == 0)
             {
                 Console.WriteLine("Até logo!");
-                return;
+                return false;
+            }
+
+            if (choice == labels.Count)
+            {
+                Console.WriteLine();
+                return true;
             }
 
             options[choice - 1].Action();
