@@ -65,6 +65,15 @@ public sealed class EmployeeService
             return OperationResult.Fail("Você não pode remover o seu próprio usuário.");
         }
 
+        // Sem isso o item ficaria preso a quem não existe mais, e um novo cadastro com o mesmo
+        // usuário herdaria a reserva.
+        int activeReservations = _database.AllResources().Count(r => r.IsReservedBy(employee.Username));
+        if (activeReservations > 0)
+        {
+            return OperationResult.Fail(
+                $"\"{employee.FullName}\" ainda tem {activeReservations} item(ns) reservado(s). Devolva antes de remover.");
+        }
+
         _database.Employees.Remove(employee);
         return OperationResult.Ok($"Funcionário \"{employee.FullName}\" removido com sucesso.");
     }

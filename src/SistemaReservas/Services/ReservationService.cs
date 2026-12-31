@@ -20,12 +20,12 @@ public sealed class ReservationService
 
     /// <summary>Itens que o funcionário pode devolver: os dele, ou todos se for administrador.</summary>
     public IReadOnlyList<Resource> GetReturnableBy(Employee employee) =>
-        AllResources()
-            .Where(r => r.IsReserved && (employee.IsAdministrator || IsReservedBy(r, employee)))
+        _database.AllResources()
+            .Where(r => r.IsReserved && (employee.IsAdministrator || r.IsReservedBy(employee.Username)))
             .ToList();
 
     public IReadOnlyList<Resource> GetReservationsOf(Employee employee) =>
-        AllResources().Where(r => IsReservedBy(r, employee)).ToList();
+        _database.AllResources().Where(r => r.IsReservedBy(employee.Username)).ToList();
 
     public OperationResult Reserve(Resource resource, Employee employee)
     {
@@ -45,7 +45,7 @@ public sealed class ReservationService
             return OperationResult.Fail($"{resource.Name} não está reservado(a).");
         }
 
-        if (!employee.IsAdministrator && !IsReservedBy(resource, employee))
+        if (!employee.IsAdministrator && !resource.IsReservedBy(employee.Username))
         {
             return OperationResult.Fail("Só quem fez a reserva ou um administrador pode devolver este item.");
         }
@@ -53,10 +53,4 @@ public sealed class ReservationService
         resource.Release();
         return OperationResult.Ok($"{resource.Name} devolvido(a) com sucesso.");
     }
-
-    private IEnumerable<Resource> AllResources() =>
-        _database.Rooms.Cast<Resource>().Concat(_database.Equipment);
-
-    private static bool IsReservedBy(Resource resource, Employee employee) =>
-        string.Equals(resource.ReservedBy, employee.Username, StringComparison.OrdinalIgnoreCase);
 }

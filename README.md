@@ -16,6 +16,7 @@ e **equipamentos** (notebooks, projetores e tablets) pelos funcionários.
 - Professores só devolvem as próprias reservas; administradores podem devolver qualquer uma
 - Consulta das reservas ativas do usuário
 - Cadastro, listagem e remoção de funcionários (somente administradores)
+- Troca de usuário sem fechar o programa (os dados ficam em memória enquanto ele está aberto)
 - Validação de todas as entradas: digitar algo inválido nunca derruba o programa
 
 ## Arquitetura
@@ -66,6 +67,7 @@ Bem-vindo(a), Professor de Exemplo!
   2 - Reservar equipamento
   3 - Devolver item
   4 - Minhas reservas
+  5 - Trocar de usuário
   0 - Sair
 Escolha uma opção: 2
 

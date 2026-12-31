@@ -16,6 +16,8 @@ public sealed class SchoolDatabase
     public Employee? FindEmployee(string username) =>
         Employees.FirstOrDefault(e => string.Equals(e.Username, username, StringComparison.OrdinalIgnoreCase));
 
+    public IEnumerable<Resource> AllResources() => Rooms.Cast<Resource>().Concat(Equipment);
+
     /// <summary>Cria a base com os dados de demonstração descritos no README.</summary>
     public static SchoolDatabase CreateWithSampleData()
     {

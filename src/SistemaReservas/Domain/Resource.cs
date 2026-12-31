@@ -19,6 +19,9 @@ public abstract class Resource
 
     public bool IsReserved => ReservedBy is not null;
 
+    public bool IsReservedBy(string username) =>
+        string.Equals(ReservedBy, username, StringComparison.OrdinalIgnoreCase);
+
     public abstract string Description { get; }
 
     internal void Reserve(string username) => ReservedBy = username;
